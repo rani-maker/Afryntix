@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { IdleLogout } from "@/components/auth/idle-logout";
 import { ClientDashShell } from "./dash-shell";
 
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,8 @@ export default async function ClientLayout({ children }: { children: React.React
   if (session.user.role === "ADMIN") redirect("/admin");
   if (session.user.role === "STAFF") redirect("/staff");
   return (
+    <>
+    <IdleLogout />
     <ClientDashShell
       user={{
         name: session.user.name,
@@ -17,5 +20,6 @@ export default async function ClientLayout({ children }: { children: React.React
     >
       {children}
     </ClientDashShell>
+    </>
   );
 }

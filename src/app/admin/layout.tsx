@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { IdleLogout } from "@/components/auth/idle-logout";
 import { AdminDashShell } from "./admin-shell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.user.role !== "ADMIN") redirect("/dashboard");
 
   return (
+    <>
+    <IdleLogout />
     <AdminDashShell
       user={{
         name: session.user.name,
@@ -17,5 +20,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     >
       {children}
     </AdminDashShell>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { IdleLogout } from "@/components/auth/idle-logout";
 import { prisma } from "@/lib/prisma";
 import { PartnerDashShell, type PartnerType } from "./partner-shell";
 
@@ -18,6 +19,8 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   });
 
   return (
+    <>
+    <IdleLogout />
     <PartnerDashShell
       user={{
         name: session.user.name,
@@ -29,5 +32,6 @@ export default async function PartnerLayout({ children }: { children: React.Reac
     >
       {children}
     </PartnerDashShell>
+    </>
   );
 }

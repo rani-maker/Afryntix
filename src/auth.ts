@@ -23,7 +23,11 @@ declare module "next-auth" {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
+  // 30 min sans requête → la session expire côté serveur (filet de sécurité
+  // si le navigateur est fermé). Le minuteur d'inactivité côté navigateur
+  // (src/components/auth/idle-logout.tsx) déconnecte après 30 min sans
+  // action humaine, même si la cloche continue d'interroger le serveur.
+  session: { strategy: "jwt", maxAge: 30 * 60 },
   pages: { signIn: "/login" },
   providers: [
     Credentials({

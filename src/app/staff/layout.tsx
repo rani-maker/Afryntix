@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { IdleLogout } from "@/components/auth/idle-logout";
 import { StaffDashShell } from "./staff-shell";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (session.user.role !== "STAFF" && session.user.role !== "ADMIN") redirect("/dashboard");
 
   return (
+    <>
+    <IdleLogout />
     <StaffDashShell
       user={{
         name: session.user.name,
@@ -17,5 +20,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     >
       {children}
     </StaffDashShell>
+    </>
   );
 }
