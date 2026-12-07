@@ -320,6 +320,23 @@ export function emailCatalogOrderTeam(args: {
   return { subject, html };
 }
 
+export function emailServiceReply(args: {
+  recipientName: string;
+  reference: string;
+  serviceLabel: string;
+  message: string;
+}): { subject: string; html: string; text: string } {
+  const subject = `[AFRYNTIX] Votre demande ${args.reference} — ${args.serviceLabel}`;
+  const body = escapeHtml(args.message).replace(/\r?\n/g, "<br/>");
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+      <p style="color: #64748b; font-size: 13px;">Demande ${escapeHtml(args.reference)} · ${escapeHtml(args.serviceLabel)}</p>
+      <div style="font-size: 15px; line-height: 1.6; color: #0f172a;">${body}</div>
+      <p style="color: #64748b; font-size: 12px; margin-top: 24px;">Vous pouvez répondre directement à cet email.</p>
+    </div>`;
+  return { subject, html, text: args.message };
+}
+
 export function emailPasswordReset(args: {
   recipientName: string;
   resetUrl: string;
