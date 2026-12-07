@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
+import { TwoFactorCell } from "@/components/admin/two-factor-cell";
 
 export default async function AdminClientsPage({
   searchParams,
@@ -66,6 +67,7 @@ export default async function AdminClientsPage({
               <TableHead className="text-center">Expéditions</TableHead>
               <TableHead className="text-center">Réservations</TableHead>
               <TableHead className="text-center">Paiements</TableHead>
+              <TableHead>2FA</TableHead>
               <TableHead>Inscrit</TableHead>
               <TableHead className="text-right">Statut</TableHead>
             </TableRow>
@@ -73,7 +75,7 @@ export default async function AdminClientsPage({
           <TableBody>
             {clients.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground py-6">
+                <TableCell colSpan={9} className="text-center text-muted-foreground py-6">
                   {search ? `Aucun client ne correspond à « ${search} ».` : "Aucun client inscrit pour le moment."}
                 </TableCell>
               </TableRow>
@@ -91,6 +93,9 @@ export default async function AdminClientsPage({
                   <TableCell className="text-center">{c._count.shipmentsAsClient}</TableCell>
                   <TableCell className="text-center">{c._count.reservations}</TableCell>
                   <TableCell className="text-center">{c._count.billPaymentsClient}</TableCell>
+                  <TableCell>
+                    <TwoFactorCell userId={c.id} userName={c.name} enabledAt={c.totpEnabledAt} canReset />
+                  </TableCell>
                   <TableCell className="text-xs text-muted-foreground">{formatDate(c.createdAt)}</TableCell>
                   <TableCell className="text-right">
                     {c.active ? (

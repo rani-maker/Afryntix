@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,25 +32,11 @@ export function VerifySignupForm() {
       setLoading(false);
       return;
     }
-    // OTP OK → signin auto avec le password gardé dans sessionStorage
-    let password = "";
-    try {
-      password = sessionStorage.getItem("afx_pending_pw") ?? "";
-      sessionStorage.removeItem("afx_pending_pw");
-    } catch {}
-    if (email && password) {
-      const signInRes = await signIn("credentials", { email, password, redirect: false });
-      setLoading(false);
-      if (signInRes?.error) {
-        router.push("/login");
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
-      return;
-    }
-    setLoading(false);
-    router.push("/login");
+    // Numéro vérifié → connexion, où le client configure son application
+    // d'authentification (double authentification obligatoire).
+    const next = new URLSearchParams({ reason: "account-ready" });
+    if (email) next.set("email", email);
+    router.push(`/login?${next.toString()}`);
   }
 
   async function handleResend() {

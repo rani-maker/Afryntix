@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,15 +30,10 @@ export function AcceptInviteForm({ token, email }: { token: string; email: strin
       setError(res.error);
       return;
     }
-    const signInRes = await signIn("credentials", { email, password, redirect: false });
-    setLoading(false);
-    if (signInRes?.error) {
-      setError("Compte créé — veuillez vous connecter manuellement.");
-      router.push("/login");
-      return;
-    }
-    router.push("/staff");
-    router.refresh();
+    // Connexion classique ensuite : le membre du staff y configure son
+    // application d'authentification (double authentification obligatoire).
+    const next = new URLSearchParams({ reason: "account-ready", email, callbackUrl: "/staff" });
+    router.push(`/login?${next.toString()}`);
   }
 
   return (

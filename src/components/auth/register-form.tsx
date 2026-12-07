@@ -50,14 +50,7 @@ export function RegisterForm() {
       router.push("/login");
       return;
     }
-    const params = new URLSearchParams({
-      otp: otpId,
-      email,
-      // mdp temporairement passé via sessionStorage (jamais via URL) pour auto-login post vérif
-    });
-    try {
-      sessionStorage.setItem("afx_pending_pw", password);
-    } catch {}
+    const params = new URLSearchParams({ otp: otpId, email });
     router.push(`/register/verify?${params.toString()}`);
   }
 

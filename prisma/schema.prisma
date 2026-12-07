@@ -37,6 +37,14 @@ model User {
   whatsappVerifiedAt DateTime?
   image              String?
 
+  // Double authentification par application (TOTP : Google Authenticator,
+  // Microsoft Authenticator, Authy…). Obligatoire pour tous les rôles.
+  // Secret chiffré AES-256-GCM (clé dérivée d'AUTH_SECRET), voir src/lib/totp.ts.
+  totpSecret          String?
+  totpEnabledAt       DateTime?
+  totpLastStep        Int? // dernier pas de 30 s accepté (anti-rejeu)
+  totpRecoveryCodes   String[] @default([]) // sha256 des codes de secours non utilisés
+
   // Adresse client
   city    String?
   country String?
@@ -57,6 +65,7 @@ model User {
   staffInviteUsed       StaffInvite?         @relation("StaffInviteUser")
   passwordResetTokens   PasswordResetToken[] @relation("UserPasswordResets")
   whatsappOtps          WhatsAppOtp[]        @relation("UserWhatsAppOtps")
+  loginChallenges       LoginChallenge[]
   envoisCreated         Envoi[]              @relation("EnvoiCreator")
   auditLogs             AuditLog[]
   notifications         Notification[]
@@ -134,6 +143,30 @@ model WhatsAppOtp {
   phoneSent String // numéro WhatsApp où l'OTP a été envoyé
 
   @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+// Connexion en deux étapes (voir src/lib/two-factor.ts).
+// 1. Mot de passe correct → une ligne « défi » (10 min). Si l'application
+//    d'authentification n'est pas encore configurée, `enrollSecret` porte le
+//    secret proposé (chiffré) jusqu'à confirmation.
+// 2. Code TOTP (ou code de secours) correct → `ticketHash` : jeton à usage
+//    unique (2 min) échangé contre la session par le provider Credentials.
+model LoginChallenge {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollSecret   String?
+  attempts       Int       @default(0)
+  expiresAt      DateTime
+  rememberDevice Boolean   @default(false)
+  verifiedAt     DateTime?
+  ticketHash     String?   @unique
+  ticketExpires  DateTime?
+  usedAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId])
   @@index([expiresAt])
 }
 
