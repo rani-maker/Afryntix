@@ -35,8 +35,11 @@ export async function createServiceRequest(input: unknown): Promise<Result<{ ref
     data: {
       reference,
       type: parsed.data.type as ServiceType,
-      clientName: session?.user?.name ?? parsed.data.clientName,
-      clientEmail: session?.user?.email ?? (parsed.data.clientEmail || null),
+      // Les coordonnées saisies dans le formulaire priment : le compte connecté
+      // ne sert que si le champ est vide (avant, l'email tapé était ignoré et la
+      // réponse partait vers l'adresse du compte).
+      clientName: parsed.data.clientName.trim() || session?.user?.name || parsed.data.clientName,
+      clientEmail: parsed.data.clientEmail?.trim().toLowerCase() || session?.user?.email || null,
       clientPhone: parsed.data.clientPhone,
       message: parsed.data.message,
       budget: parsed.data.budget,
