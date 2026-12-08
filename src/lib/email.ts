@@ -56,6 +56,8 @@ export type SendEmailArgs = {
   attachments?: EmailAttachment[];
   /** Adresse à laquelle le destinataire répond (par défaut : l'expéditeur) */
   replyTo?: string;
+  /** Copie cachée (ex. boîte de l'équipe, pour garder une trace des réponses envoyées) */
+  bcc?: string;
 };
 
 /**
@@ -64,7 +66,9 @@ export type SendEmailArgs = {
  * Sans aucune configuration, l'email est mis en QUEUED et un warning est loggé
  * (utile en dev : on garde la trace sans bloquer le flux).
  */
-export async function sendEmail({ to, subject, html, text, template, userId, attachments, replyTo }: SendEmailArgs) {
+export async function sendEmail({ to, subject, html, text, template, userId, attachments, replyTo, bcc }: SendEmailArgs) {
+  // Pas de copie cachée vers le destinataire lui-même.
+  if (bcc && bcc.trim().toLowerCase() === to.trim().toLowerCase()) bcc = undefined;
   const notification = await prisma.notification.create({
     data: {
       userId,
@@ -83,8 +87,8 @@ export async function sendEmail({ to, subject, html, text, template, userId, att
 
   try {
     const providerId = SMTP_ENABLED
-      ? await sendViaSmtp({ to, subject, html, text, attachments, replyTo })
-      : await sendViaResend({ to, subject, html, text, attachments, replyTo });
+      ? await sendViaSmtp({ to, subject, html, text, attachments, replyTo, bcc })
+      : await sendViaResend({ to, subject, html, text, attachments, replyTo, bcc });
     await prisma.notification.update({
       where: { id: notification.id },
       data: { status: "SENT", providerId, sentAt: new Date() },
@@ -101,12 +105,13 @@ export async function sendEmail({ to, subject, html, text, template, userId, att
   }
 }
 
-type OutgoingEmail = Pick<SendEmailArgs, "to" | "subject" | "html" | "text" | "attachments" | "replyTo">;
+type OutgoingEmail = Pick<SendEmailArgs, "to" | "subject" | "html" | "text" | "attachments" | "replyTo" | "bcc">;
 
-async function sendViaSmtp({ to, subject, html, text, attachments, replyTo }: OutgoingEmail): Promise<string | undefined> {
+async function sendViaSmtp({ to, subject, html, text, attachments, replyTo, bcc }: OutgoingEmail): Promise<string | undefined> {
   const info = await getSmtpTransport().sendMail({
     from: EMAIL_FROM,
     to,
+    bcc,
     subject,
     html,
     text: text ?? stripHtml(html),
@@ -118,10 +123,18 @@ async function sendViaSmtp({ to, subject, html, text, attachments, replyTo }: Ou
       contentType: a.contentType,
     })),
   });
+  // Avec une copie cachée, le serveur peut accepter la copie et refuser le vrai
+  // destinataire sans lever d'erreur : on le signale comme un échec.
+  const rejected = ((info.rejected ?? []) as Array<string | { address: string }>).map((r) =>
+    (typeof r === "string" ? r : r.address).toLowerCase(),
+  );
+  if (rejected.includes(to.trim().toLowerCase())) {
+    throw new Error(`Adresse refusée par le serveur : ${to}`);
+  }
   return info.messageId;
 }
 
-async function sendViaResend({ to, subject, html, text, attachments, replyTo }: OutgoingEmail): Promise<string | undefined> {
+async function sendViaResend({ to, subject, html, text, attachments, replyTo, bcc }: OutgoingEmail): Promise<string | undefined> {
   const res = await fetch(RESEND_ENDPOINT, {
     method: "POST",
     headers: {
@@ -135,6 +148,7 @@ async function sendViaResend({ to, subject, html, text, attachments, replyTo }: 
       html,
       text: text ?? stripHtml(html),
       ...(replyTo ? { reply_to: replyTo } : {}),
+      ...(bcc ? { bcc: [bcc] } : {}),
       ...(attachments && attachments.length > 0
         ? {
             attachments: attachments.map((a) => ({

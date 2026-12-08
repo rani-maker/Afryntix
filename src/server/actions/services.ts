@@ -114,6 +114,8 @@ export async function replyToServiceRequestByEmail(input: {
     text: mail.text,
     template: serviceReplyTemplate(request.id),
     replyTo: TEAM_EMAIL,
+    // Copie cachée à l'équipe : un envoi SMTP n'apparaît pas dans « Envoyés ».
+    bcc: TEAM_EMAIL,
   });
   // sendEmail renvoie la ligne créée (QUEUED) : on relit le statut final.
   const final = await prisma.notification.findUnique({ where: { id: notification.id } });

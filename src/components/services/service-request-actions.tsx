@@ -205,7 +205,7 @@ export function ServiceRequestActions({ request, waNumber, replies }: Props) {
             </div>
             <p className="text-xs text-muted-foreground">
               WhatsApp s&apos;ouvre avec le message déjà écrit, depuis le compte WhatsApp de ce poste : il ne reste qu&apos;à
-              appuyer sur Envoyer. L&apos;email part de la boîte AFRYNTIX ; le client peut y répondre directement.
+              appuyer sur Envoyer. L&apos;email part de la boîte AFRYNTIX, avec une copie dans cette boîte ; le client peut y répondre directement.
             </p>
           </div>
         </div>
