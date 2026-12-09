@@ -30,8 +30,7 @@ export function AcceptInviteForm({ token, email }: { token: string; email: strin
       setError(res.error);
       return;
     }
-    // Connexion classique ensuite : le membre du staff y configure son
-    // application d'authentification (double authentification obligatoire).
+    // Connexion classique ensuite (email + mot de passe).
     const next = new URLSearchParams({ reason: "account-ready", email, callbackUrl: "/staff" });
     router.push(`/login?${next.toString()}`);
   }

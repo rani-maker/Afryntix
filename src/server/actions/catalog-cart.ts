@@ -9,7 +9,7 @@ import { notifyInApp } from "@/lib/notifications";
 import { ipFromHeaders, rateLimit } from "@/lib/rate-limit";
 import { formatXOF, getAppUrl } from "@/lib/utils";
 import { CART_MAX_ITEMS } from "@/lib/catalog-labels";
-import { SHOP_CATALOG_TITLE, getShopProduct, shopProductName, shopTotals, type ShopProduct } from "@/lib/shop-products";
+import { SHOP_CATALOG_TITLE, getShopProduct, shopProductName, shopTotals, shopUnitPrice, type ShopProduct } from "@/lib/shop-products";
 import { emailOrderTeam, notifyOrderTeam, orderParty, uniqueOrderReference } from "@/lib/catalog-orders";
 import { TEAM_EMAIL, emailCatalogOrderConfirmed, sendEmail } from "@/lib/email";
 import {
@@ -147,9 +147,10 @@ export async function createCartOrder(
           reference: product.ref,
           designation,
           quantity: item.quantity,
-          // Prix affiché au moment de la commande : c'est celui que le client a validé
-          unitPrice: product.price,
-          lineTotal: product.price * item.quantity,
+          // Prix tout compris (achat + transport + douane) affiché au moment de la
+          // commande : c'est celui que le client a validé
+          unitPrice: shopUnitPrice(product),
+          lineTotal: shopUnitPrice(product) * item.quantity,
           note: item.note || null,
         },
         emailDesignation: item.note ? `${designation} — ${item.note}` : designation,
@@ -204,7 +205,8 @@ export async function createCartOrder(
               // Confirmée sans devis : `acceptedAt` sans `quotedAt` (voir isDirectOrder)
               status: "CONFIRMED",
               acceptedAt: now,
-              feesAmount: totals.freight || null,
+              // Transport et douane sont déjà dans le prix de chaque ligne
+              feesAmount: null,
               totalAmount: totals.total,
               items: { create: directLines.map((l) => l.data) },
             },
@@ -260,7 +262,7 @@ export async function createCartOrder(
         unitPrice: l.data.unitPrice,
         lineTotal: l.data.lineTotal,
       })),
-      feesAmount: totals.freight || null,
+      feesAmount: null,
       totalAmount: totals.total,
       direct: true,
     });

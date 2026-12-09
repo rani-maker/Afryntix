@@ -4,7 +4,7 @@ import { ProductsClient } from "./products-client";
 
 export const metadata: Metadata = {
   title: "Sanitaire et luminaires à prix affichés",
-  description: `${SHOP_PRODUCTS.length} articles sanitaire et déco & luminaires importés de Chine, avec photo, prix et fret + dédouanement : WC, lavabos, colonnes de douche, robinets, plafonniers LED, suspensions, lustres, appliques. Commande en ligne, livraison en Afrique de l'Ouest.`,
+  description: `${SHOP_PRODUCTS.length} articles sanitaire et déco & luminaires importés de Chine, avec photo et prix tout compris (achat, transport et dédouanement) : WC, lavabos, colonnes de douche, robinets, plafonniers LED, suspensions, lustres, appliques. Commande en ligne, livraison en Afrique de l'Ouest.`,
   keywords: [
     "prix WC Abidjan",
     "sanitaire Chine Côte d'Ivoire prix",

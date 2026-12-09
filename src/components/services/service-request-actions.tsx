@@ -15,6 +15,7 @@ import type { ServiceRequestStatus } from "@prisma/client";
 export type ServiceReplyLog = {
   id: string;
   channel: string;
+  to: string;
   status: string;
   body: string;
   error: string | null;
@@ -38,6 +39,21 @@ type Props = {
   replies: ServiceReplyLog[];
 };
 
+/**
+ * Erreur levée par l'action serveur elle-même (et non un résultat d'échec).
+ * Cas typique : la page était ouverte avant un nouveau déploiement.
+ */
+function actionErrorText(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (/Server Action|Failed to fetch|NetworkError|Load failed/i.test(raw)) {
+    return "Le site a été mis à jour ou la connexion a été coupée : rechargez la page (Ctrl+F5 / Cmd+Maj+R) puis réessayez.";
+  }
+  if (/UNAUTHORIZED|FORBIDDEN/.test(raw)) {
+    return "Session expirée ou droits insuffisants : reconnectez-vous puis réessayez.";
+  }
+  return `Erreur du serveur : ${raw || "inconnue"}. Rechargez la page et réessayez.`;
+}
+
 function defaultMessage(name: string, reference: string, typeLabel: string) {
   return `Bonjour ${name},\n\nMerci pour votre demande ${reference} (${typeLabel}).\n\n\n\nCordialement,\nL'équipe AFRYNTIX`;
 }
@@ -54,8 +70,15 @@ export function ServiceRequestActions({ request, waNumber, replies }: Props) {
 
   function sendEmail() {
     setFeedback(null);
+    setFeedback({ tone: "warn", text: "Envoi en cours… (jusqu'à une minute si le serveur mail répond lentement)" });
     startSend(async () => {
-      const res = await replyToServiceRequestByEmail({ id: request.id, message });
+      let res: Awaited<ReturnType<typeof replyToServiceRequestByEmail>>;
+      try {
+        res = await replyToServiceRequestByEmail({ id: request.id, message });
+      } catch (e) {
+        setFeedback({ tone: "error", text: actionErrorText(e) });
+        return;
+      }
       if (!res.success) {
         setFeedback({ tone: "error", text: res.error });
         return;
@@ -77,7 +100,12 @@ export function ServiceRequestActions({ request, waNumber, replies }: Props) {
     // Ouvre le WhatsApp de l'équipe avec le message pré-rempli : l'envoi se fait de là.
     window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`, "_blank", "noopener");
     startSend(async () => {
-      await logServiceWhatsAppReply({ id: request.id, message });
+      try {
+        await logServiceWhatsAppReply({ id: request.id, message });
+      } catch (e) {
+        setFeedback({ tone: "error", text: actionErrorText(e) });
+        return;
+      }
       setFeedback({ tone: "ok", text: "WhatsApp ouvert avec votre message : appuyez sur Envoyer dans WhatsApp." });
       router.refresh();
     });
@@ -140,15 +168,15 @@ export function ServiceRequestActions({ request, waNumber, replies }: Props) {
             {replies.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase text-muted-foreground">Réponses déjà envoyées</p>
-                <ul className="max-h-48 space-y-2 overflow-y-auto">
+                <ul className="max-h-80 space-y-2 overflow-y-auto">
                   {replies.map((r) => (
                     <li key={r.id} className="rounded-md border p-2 text-xs">
                       <div className="mb-1 text-muted-foreground">
-                        {r.channel === "EMAIL" ? "Email" : "WhatsApp"} ·{" "}
+                        {r.channel === "EMAIL" ? "Email" : "WhatsApp"} à {r.to} ·{" "}
                         {new Date(r.createdAt).toLocaleString("fr-FR")} ·{" "}
                         {r.status === "SENT" ? "envoyé" : r.status === "QUEUED" ? "non envoyé (en attente)" : `échec : ${r.error ?? ""}`}
                       </div>
-                      <p className="line-clamp-3 whitespace-pre-wrap">{r.body.replace(/^\[AFRYNTIX\][^\n]*\n\n/, "")}</p>
+                      <p className="whitespace-pre-wrap break-words text-sm">{r.body.replace(/^\[AFRYNTIX\][^\n]*\n\n/, "")}</p>
                     </li>
                   ))}
                 </ul>

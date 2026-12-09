@@ -169,7 +169,7 @@ export function LoginForm() {
       )}
       {accountReady && step.kind === "password" && (
         <p role="status" className="rounded-md border border-mint-3/40 bg-mint-3/10 px-3 py-2 text-sm">
-          Votre compte est prêt. Connectez-vous pour configurer votre application d&apos;authentification.
+          Votre compte est prêt. Vous pouvez vous connecter.
         </p>
       )}
     </>
@@ -187,7 +187,7 @@ export function LoginForm() {
         <div className="space-y-1">
           <h2 className="font-semibold">Activez la double authentification</h2>
           <p className="text-sm text-ink-2">
-            Obligatoire pour tous les comptes AFRYNTIX. Installez une application d&apos;authentification
+            Obligatoire pour les comptes administrateurs. Installez une application d&apos;authentification
             (Google Authenticator, Microsoft Authenticator, Authy…) sur votre téléphone, puis :
           </p>
         </div>
@@ -301,7 +301,7 @@ export function LoginForm() {
           checked={rememberDevice}
           onChange={(e) => setRememberDevice(e.target.checked)}
         />
-        <span>Ne plus demander le code de vérification sur cet appareil (appareil personnel uniquement)</span>
+        <span>Se souvenir de cet appareil (appareil personnel uniquement)</span>
       </label>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button type="submit" className="w-full" disabled={loading}>

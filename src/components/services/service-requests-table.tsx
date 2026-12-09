@@ -20,7 +20,7 @@ export async function ServiceRequestsTable({
     ? await prisma.notification.findMany({
         where: { template: { in: templates } },
         orderBy: { createdAt: "desc" },
-        select: { id: true, template: true, channel: true, status: true, body: true, error: true, createdAt: true },
+        select: { id: true, template: true, channel: true, to: true, status: true, body: true, error: true, createdAt: true },
       })
     : [];
   const repliesByTemplate = new Map<string, ServiceReplyLog[]>();
@@ -29,6 +29,7 @@ export async function ServiceRequestsTable({
     list.push({
       id: l.id,
       channel: l.channel,
+      to: l.to,
       status: l.status,
       body: l.body,
       error: l.error,

@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { InviteStaffForm } from "./invite-staff-form";
 import { StaffRowActions } from "./row-actions";
-import { TwoFactorCell } from "@/components/admin/two-factor-cell";
 import { formatDateTime } from "@/lib/utils";
 
 export default async function AdminStaffPage({
@@ -80,7 +79,6 @@ export default async function AdminStaffPage({
                 <TableHead>Email</TableHead>
                 <TableHead>Téléphone</TableHead>
                 <TableHead>Statut</TableHead>
-                <TableHead>2FA</TableHead>
                 <TableHead>Créé le</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -88,7 +86,7 @@ export default async function AdminStaffPage({
             <TableBody>
               {staff.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-6">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
                     {search ? `Aucun membre du staff ne correspond à « ${search} ».` : "Aucun staff. Invitez votre premier collaborateur ci-dessus."}
                   </TableCell>
                 </TableRow>
@@ -104,9 +102,6 @@ export default async function AdminStaffPage({
                       ) : (
                         <Badge variant="destructive">Désactivé</Badge>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <TwoFactorCell userId={u.id} userName={u.name} enabledAt={u.totpEnabledAt} canReset />
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {formatDateTime(u.createdAt)}

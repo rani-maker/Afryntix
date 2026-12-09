@@ -13,6 +13,7 @@ import {
   SHOP_FAMILIES,
   SHOP_PRODUCTS,
   getShopProduct,
+  shopUnitPrice,
   shopCategoryKey,
   shopImageUrl,
   type ShopFamily,
@@ -117,7 +118,9 @@ export function ProductsClient({
         : p.family === family && (!category || p.cat === category),
     );
     if (sort === "ref") return rows;
-    return [...rows].sort((a, b) => (sort === "asc" ? a.price - b.price : b.price - a.price));
+    return [...rows].sort((a, b) =>
+      sort === "asc" ? shopUnitPrice(a) - shopUnitPrice(b) : shopUnitPrice(b) - shopUnitPrice(a),
+    );
   }, [query, family, category, sort, nameOf]);
 
   const visible = list.slice(0, shown);
@@ -221,9 +224,6 @@ export function ProductsClient({
             <ul className="flex flex-col gap-1.5 text-sm text-ink-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
               <li className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-5 rounded-full bg-mint" /> {t("pshop.legend.price")}
-              </li>
-              <li className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-5 rounded-full bg-ink-4" /> {t("pshop.legend.freight")}
               </li>
             </ul>
           </div>
@@ -389,14 +389,10 @@ export function ProductsClient({
                         {name}
                       </h2>
                     </div>
-                    <dl className="mt-auto space-y-1">
+                    <dl className="mt-auto">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                         <dt className="text-xs text-ink-3">{t("pshop.price")}</dt>
-                        <dd className="afx-num text-[17px] text-ink">{formatXOF(p.price)}</dd>
-                      </div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                        <dt className="text-xs text-ink-3">{t("pshop.freight")}</dt>
-                        <dd className="afx-num text-sm text-ink-2">{formatXOF(p.freight)}</dd>
+                        <dd className="afx-num text-[17px] text-ink">{formatXOF(shopUnitPrice(p))}</dd>
                       </div>
                     </dl>
                     <div className="flex flex-wrap gap-2">
@@ -467,15 +463,12 @@ export function ProductsClient({
                     {inCart.has(opened.ref) ? ` · × ${inCart.get(opened.ref)} ${t("pshop.inCart")}` : ""}
                   </p>
                 </div>
-                <dl className="space-y-2 rounded-2xl bg-surface-2 px-4 py-3">
+                <dl className="space-y-1 rounded-2xl bg-surface-2 px-4 py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <dt className="text-sm text-ink-2">{t("pshop.legend.price")}</dt>
-                    <dd className="afx-num text-2xl text-ink">{formatXOF(opened.price)}</dd>
+                    <dt className="text-sm text-ink-2">{t("pshop.price")}</dt>
+                    <dd className="afx-num text-2xl text-ink">{formatXOF(shopUnitPrice(opened))}</dd>
                   </div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <dt className="text-sm text-ink-2">{t("pshop.freight")}</dt>
-                    <dd className="afx-num text-base text-ink-2">{formatXOF(opened.freight)}</dd>
-                  </div>
+                  <p className="text-xs text-ink-3">{t("pshop.legend.freight")}</p>
                 </dl>
                 <div className="flex gap-2">
                   <Stepper

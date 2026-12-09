@@ -74,7 +74,16 @@ export function formatShopProductName(p: ShopProduct, words: { category: string;
   return `${words.category} – ${words.model} ${p.n}${p.spec ? ` · ${p.spec}` : ""}${p.eco ? ` (${words.eco})` : ""}`;
 }
 
-/** Montants d'un ensemble de lignes (prix de l'article et fret par pièce × quantité). */
+/**
+ * Prix unitaire proposé au client : un seul prix « tout compris »
+ * = achat (prix de l'article) + transport + dédouanement.
+ * La décomposition reste dans les données (`price` / `freight`) pour l'équipe.
+ */
+export function shopUnitPrice(p: ShopProduct): number {
+  return p.price + p.freight;
+}
+
+/** Montants d'un ensemble de lignes. `total` = somme des prix tout compris × quantité. */
 export function shopTotals(lines: { product: ShopProduct; quantity: number }[]) {
   let items = 0;
   let freight = 0;

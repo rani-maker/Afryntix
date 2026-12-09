@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Bath, FileText, Lamp, LayoutGrid, ShoppingBag, Sofa } from "lucide-react";
+import { ArrowDown, ArrowRight, Bath, FileText, Lamp, LayoutGrid, ShoppingBag, Sofa, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicHeader } from "@/components/public-header";
 import { useLang } from "@/components/public/public-language-provider";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/catalog-labels";
 import type { TKey } from "@/lib/i18n";
 import { useCatalogCart } from "@/lib/catalog-cart";
+import { formatXOF } from "@/lib/utils";
 
 export type PublicCatalog = {
   id: string;
@@ -35,8 +36,25 @@ const HOW_KEYS: TKey[] = ["pcat.how.1", "pcat.how.2", "pcat.how.3"];
 /** Rayon du catalogue d'articles à prix affichés (/catalogue/produits), présenté en tête de page. */
 export type ShopEntry = { family: CatalogCategoryKey; slug: string; count: number; image: string };
 
-export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCatalog[]; shop: ShopEntry[] }) {
+/** Rayon mis en avant, avec le prix tout compris le plus bas du rayon. */
+export type FeaturedCategory = { code: string; label: string; count: number; from: number; image: string };
+
+export function CataloguePublicClient({
+  catalogs,
+  shop,
+  featured,
+}: {
+  catalogs: PublicCatalog[];
+  shop: ShopEntry[];
+  featured: FeaturedCategory[];
+}) {
   const { t } = useLang();
+  // Libellé traduit d'un rayon (`pshop.cat.WC`…), sinon celui du classeur de prix
+  const categoryLabel = (c: FeaturedCategory) => {
+    const key = `pshop.cat.${c.code}` as TKey;
+    const label = t(key);
+    return label === key ? c.label : label;
+  };
   const cartCount = useCatalogCart().items.length;
 
   return (
@@ -72,23 +90,36 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
           </Button>
         </div>
 
-        <nav className="flex flex-wrap gap-2 mt-8" aria-label="Catégories">
-          {CATALOG_CATEGORIES.map((cat) => {
-            const Icon = CATEGORY_STYLE[cat].icon;
-            const n = catalogs.filter((c) => c.category === cat).length;
-            return (
-              <a
-                key={cat}
-                href={`#${CATEGORY_STYLE[cat].anchor}`}
-                className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface px-4 h-10 text-sm font-medium text-ink-2 hover:text-ink hover:border-mint-3 transition-colors"
-              >
-                <Icon className="h-4 w-4 text-mint-3" />
-                {t(CATALOG_CATEGORY_I18N[cat].title)}
-                <span className="afx-num text-xs text-ink-3">{n}</span>
-              </a>
-            );
-          })}
-        </nav>
+        {/* Deux façons de commander : prix affichés (en avant) ou catalogues PDF (sur devis) */}
+        <div className="mt-8 grid gap-4 lg:grid-cols-[2fr_1fr]">
+          <Link
+            href={shop.length > 0 ? "#prix-affiches" : "/catalogue/produits"}
+            className="group flex flex-col gap-3 rounded-3xl border-2 border-mint bg-mint-pale p-5 transition-shadow hover:shadow-brand-md md:p-6"
+          >
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-mint px-3 py-1 text-xs font-semibold text-[#0a0e0d]">
+              <Tag className="h-3.5 w-3.5" /> {t("pcat.choose.shop.badge")}
+            </span>
+            <span className="text-2xl font-bold tracking-tight text-ink">{t("pcat.choose.shop.title")}</span>
+            <span className="leading-relaxed text-ink-2">{t("pcat.choose.shop.desc")}</span>
+            <span className="mt-auto inline-flex items-center gap-1 font-semibold text-mint-3">
+              {t("pcat.choose.shop.cta")}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+          <a
+            href="#catalogues-pdf"
+            className="group flex flex-col gap-3 rounded-3xl border border-line-2 bg-surface p-5 transition-colors hover:border-ink-3 md:p-6"
+          >
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line-2 px-3 py-1 text-xs font-semibold text-ink-2">
+              <FileText className="h-3.5 w-3.5" /> {t("pcat.choose.pdf.badge")}
+            </span>
+            <span className="text-xl font-bold tracking-tight text-ink">{t("pcat.choose.pdf.title")}</span>
+            <span className="text-sm leading-relaxed text-ink-2">{t("pcat.choose.pdf.desc")}</span>
+            <span className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-ink-2 group-hover:text-ink">
+              {t("pcat.choose.pdf.cta")} <ArrowDown className="h-4 w-4" />
+            </span>
+          </a>
+        </div>
       </section>
 
       <div className="afx-motif-stripe h-2" />
@@ -143,9 +174,65 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
                 );
               })}
             </div>
+            {featured.length > 0 && (
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {featured.map((c) => (
+                  <li key={c.code}>
+                    <Link
+                      href={`/catalogue/produits?cat=${c.code}`}
+                      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-2 transition-colors hover:border-mint-3"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={c.image}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-square w-full bg-[#f3f5f4] object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="flex flex-1 flex-col gap-0.5 p-3">
+                        <span className="text-sm font-semibold leading-snug text-ink">{categoryLabel(c)}</span>
+                        <span className="text-xs text-ink-3">
+                          {t("pshop.from")}{" "}
+                          <span className="afx-num text-[15px] font-semibold text-ink">{formatXOF(c.from)}</span>
+                        </span>
+                        <span className="text-[11px] text-mint-3">{t("pshop.allIn")}</span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
       )}
+
+      {/* Catalogues PDF : plus de choix, prix sur devis (présentés après les prix affichés) */}
+      <section id="catalogues-pdf" className="container px-6 md:px-12 pt-16 scroll-mt-20">
+        <div className="flex max-w-3xl flex-col gap-2">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line-2 px-3 py-1 text-xs font-semibold text-ink-2">
+            <FileText className="h-3.5 w-3.5" /> {t("pcat.pdf.kicker")}
+          </span>
+          <h2 className="afx-h2 text-ink">{t("pcat.pdf.title")}</h2>
+          <p className="leading-relaxed text-ink-2">{t("pcat.pdf.desc")}</p>
+        </div>
+        <nav className="flex flex-wrap gap-2 mt-5" aria-label="Catégories">
+          {CATALOG_CATEGORIES.map((cat) => {
+            const Icon = CATEGORY_STYLE[cat].icon;
+            const n = catalogs.filter((c) => c.category === cat).length;
+            return (
+              <a
+                key={cat}
+                href={`#${CATEGORY_STYLE[cat].anchor}`}
+                className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface px-4 h-10 text-sm font-medium text-ink-2 hover:text-ink hover:border-mint-3 transition-colors"
+              >
+                <Icon className="h-4 w-4 text-mint-3" />
+                {t(CATALOG_CATEGORY_I18N[cat].title)}
+                <span className="afx-num text-xs text-ink-3">{n}</span>
+              </a>
+            );
+          })}
+        </nav>
+      </section>
 
       {/* Catalogues par catégorie */}
       {CATALOG_CATEGORIES.map((cat) => {
@@ -153,9 +240,12 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
         const Icon = style.icon;
         const rows = catalogs.filter((c) => c.category === cat);
         return (
-          <section key={cat} id={style.anchor} className="container px-6 md:px-12 py-12 scroll-mt-20">
-            <div className="flex flex-col gap-2 mb-6 max-w-2xl">
-              <h2 className="afx-h2 text-ink">{t(CATALOG_CATEGORY_I18N[cat].title)}</h2>
+          <section key={cat} id={style.anchor} className="container px-6 md:px-12 py-8 scroll-mt-20">
+            <div className="flex flex-col gap-1.5 mb-5 max-w-2xl">
+              <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink">
+                <Icon className="h-5 w-5 text-mint-3" />
+                {t(CATALOG_CATEGORY_I18N[cat].title)}
+              </h3>
               <p className="text-ink-2 leading-relaxed">{t(CATALOG_CATEGORY_I18N[cat].desc)}</p>
             </div>
 
@@ -173,7 +263,7 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
                     <a
                       href={`/catalogue/${c.id}`}
                       aria-label={`${t("pcat.view")} — ${c.title}`}
-                      className={`block h-[200px] relative overflow-hidden ${style.motif}`}
+                      className={`block h-[160px] relative overflow-hidden ${style.motif}`}
                     >
                       {c.hasCover ? (
                         <Image
@@ -187,6 +277,9 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
                       ) : (
                         <Icon className="absolute right-5 bottom-5 h-14 w-14 text-mint-3/70" />
                       )}
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-night/80 px-2.5 py-1 text-[11px] font-medium text-white">
+                        <FileText className="h-3 w-3" /> {t("pcat.choose.pdf.badge")}
+                      </span>
                     </a>
                     <div className="p-5 flex flex-col gap-3 flex-1">
                       <div>
@@ -201,7 +294,8 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
                         <Button
                           asChild
                           size="sm"
-                          className="rounded-full bg-mint text-[#0a0e0d] hover:bg-mint-2 flex-1 h-11 font-semibold"
+                          variant="outline"
+                          className="rounded-full flex-1 h-11 font-semibold"
                         >
                           <Link href={`/catalogue/${c.id}`}>
                             <ShoppingBag className="h-4 w-4" /> {t("pcat.viewOrder")}
@@ -219,6 +313,7 @@ export function CataloguePublicClient({ catalogs, shop }: { catalogs: PublicCata
 
       {/* Comment commander */}
       <section className="afx-surface-night px-6 md:px-12 py-14 mt-6">
+        <p className="container mb-6 text-sm font-semibold uppercase tracking-wide text-mint">{t("pcat.how.title")}</p>
         <div className="container grid md:grid-cols-3 gap-6">
           {HOW_KEYS.map((key, i) => (
             <div key={key} className="flex items-start gap-4">

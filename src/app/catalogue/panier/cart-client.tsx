@@ -9,7 +9,7 @@ import { PublicHeader } from "@/components/public-header";
 import { useLang } from "@/components/public/public-language-provider";
 import { useShopProductName } from "@/components/catalogues/use-shop-product-name";
 import { CART_MAX_QUANTITY, useCatalogCart, useSentRequests } from "@/lib/catalog-cart";
-import { getShopProduct, shopImageUrl, shopProductHref, shopTotals } from "@/lib/shop-products";
+import { getShopProduct, shopImageUrl, shopProductHref, shopTotals, shopUnitPrice } from "@/lib/shop-products";
 import { formatXOF } from "@/lib/utils";
 import { createCartOrder, type PlacedCartOrder } from "@/server/actions/catalog-cart";
 
@@ -229,8 +229,8 @@ export function CartClient({ account, isTeam }: { account: { phone: string; city
                                     </div>
                                     <div className="font-mono text-[11px] tracking-wide text-ink-3">{product.ref}</div>
                                     <div className="mt-0.5 text-xs text-ink-2">
-                                      <span className="afx-num text-ink">{formatXOF(product.price)}</span>{" "}
-                                      {t("pshop.cart.unit")} · {t("pshop.freight")} {formatXOF(product.freight)}
+                                      <span className="afx-num text-ink">{formatXOF(shopUnitPrice(product))}</span>{" "}
+                                      {t("pshop.cart.unit")} · {t("pshop.price")}
                                     </div>
                                   </>
                                 ) : (
@@ -285,7 +285,7 @@ export function CartClient({ account, isTeam }: { account: { phone: string; city
                               </button>
                               {product && (
                                 <span className="afx-num ml-auto text-sm text-ink">
-                                  {formatXOF(product.price * item.quantity)}
+                                  {formatXOF(shopUnitPrice(product) * item.quantity)}
                                 </span>
                               )}
                             </div>
@@ -307,18 +307,11 @@ export function CartClient({ account, isTeam }: { account: { phone: string; city
 
                 {priced.length > 0 && (
                   <dl className="space-y-1.5 rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
-                    <div className="flex justify-between gap-3 text-ink-2">
-                      <dt>{t("pshop.cart.items")}</dt>
-                      <dd className="afx-num text-ink">{formatXOF(totals.items)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3 text-ink-2">
-                      <dt>{t("pshop.freight")}</dt>
-                      <dd className="afx-num text-ink">{formatXOF(totals.freight)}</dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-line-2 pt-2 font-semibold text-ink">
+                    <div className="flex items-baseline justify-between gap-3 font-semibold text-ink">
                       <dt>{t("pshop.cart.total")}</dt>
                       <dd className="afx-num text-xl">{formatXOF(totals.total)}</dd>
                     </div>
+                    <p className="text-xs text-ink-3">{t("pshop.legend.freight")}</p>
                     {hasQuoteOnly && <p className="pt-1 text-xs text-ink-3">{t("pshop.cart.mixed")}</p>}
                   </dl>
                 )}

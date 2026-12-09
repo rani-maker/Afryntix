@@ -205,7 +205,7 @@ function QuoteForm({ order }: { order: Order }) {
           {order.status === "QUOTED" && order.quotedAt
             ? `Envoyé le ${order.quotedAt} — en attente de la réponse du client.`
             : order.items.some((i) => i.productImage)
-              ? "Les articles à prix affichés sont pré-remplis (prix du catalogue, fret + dédouanement dans les frais). Vérifiez puis envoyez le devis au client."
+              ? "Les articles à prix affichés sont pré-remplis (prix tout compris du catalogue : achat + transport + douane). Vérifiez puis envoyez le devis au client."
               : "Renseignez les prix puis envoyez le devis au client."}
         </p>
       </div>

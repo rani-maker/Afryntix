@@ -47,8 +47,9 @@ async function clientIp(): Promise<string> {
 
 /**
  * Étape 1 : email + mot de passe.
+ * - compte non administrateur → jeton de session direct (pas de 2FA) ;
  * - appareil de confiance → jeton de session direct ;
- * - application déjà configurée → demande du code à 6 chiffres ;
+ * - administrateur avec application configurée → demande du code à 6 chiffres ;
  * - sinon → configuration de l'application (QR code), obligatoire.
  */
 export async function startLogin(input: {
@@ -74,6 +75,12 @@ export async function startLogin(input: {
     return { success: false, error: BAD_CREDENTIALS };
   }
   if (!(await bcrypt.compare(password, user.passwordHash))) return { success: false, error: BAD_CREDENTIALS };
+
+  // La double authentification n'est exigée que pour les administrateurs :
+  // clients, staff et partenaires se connectent avec le mot de passe seul.
+  if (user.role !== "ADMIN") {
+    return { success: true, data: { step: "ticket", ticket: await issueLoginTicket(user.id) } };
+  }
 
   const enrolled = !!(user.totpEnabledAt && user.totpSecret);
   if (enrolled && (await isTrustedDevice(user))) {

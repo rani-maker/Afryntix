@@ -32,8 +32,7 @@ export function VerifySignupForm() {
       setLoading(false);
       return;
     }
-    // Numéro vérifié → connexion, où le client configure son application
-    // d'authentification (double authentification obligatoire).
+    // Numéro vérifié → page de connexion (email + mot de passe).
     const next = new URLSearchParams({ reason: "account-ready" });
     if (email) next.set("email", email);
     router.push(`/login?${next.toString()}`);
