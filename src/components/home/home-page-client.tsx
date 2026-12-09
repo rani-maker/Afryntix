@@ -1,4 +1,5 @@
 "use client";
+import { COMPANY } from "@/lib/company";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -297,11 +298,21 @@ export function HomePageClient() {
                   <span className="text-[11px] uppercase tracking-[0.04em] font-semibold text-ink-3">
                     {t(titleKey)}
                   </span>
-                  {itemKeys.map((k) => (
-                    <span key={k} className="text-[13px] text-ink-2">
-                      {t(k)}
-                    </span>
-                  ))}
+                  {itemKeys.map((k) =>
+                    k === "footer.help.contact" ? (
+                      <a
+                        key={k}
+                        href={`mailto:${COMPANY.email}`}
+                        className="text-[13px] text-ink-2 hover:text-mint-3 transition-colors"
+                      >
+                        {t(k)} · {COMPANY.email}
+                      </a>
+                    ) : (
+                      <span key={k} className="text-[13px] text-ink-2">
+                        {t(k)}
+                      </span>
+                    ),
+                  )}
                 </div>
               ))}
             </div>
@@ -322,6 +333,12 @@ export function HomePageClient() {
               >
                 {t("footer.office.abj.phone")}
               </a>
+              <a
+                href={`mailto:${COMPANY.email}`}
+                className="text-[13px] text-ink-2 hover:text-mint-3 transition-colors"
+              >
+                {COMPANY.email}
+              </a>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-[11px] uppercase tracking-[0.04em] font-semibold text-mint-3">
@@ -335,6 +352,12 @@ export function HomePageClient() {
                 className="text-[13px] text-ink-2 hover:text-mint-3 transition-colors"
               >
                 {t("footer.office.cn.phone")}
+              </a>
+              <a
+                href={`mailto:${COMPANY.email}`}
+                className="text-[13px] text-ink-2 hover:text-mint-3 transition-colors"
+              >
+                {COMPANY.email}
               </a>
             </div>
           </div>

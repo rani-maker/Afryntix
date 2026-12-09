@@ -78,6 +78,7 @@ export default async function PrintDevisPage({ params }: { params: Promise<{ id:
               <div key={l}>{l}</div>
             ))}
             <div>Tél : {COMPANY.phone}</div>
+            <div>Email : {COMPANY.email}</div>
             <div>
               RCCM {COMPANY.rccm} · NCC {COMPANY.ncc}
             </div>

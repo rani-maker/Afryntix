@@ -6,5 +6,6 @@ export const COMPANY = {
   ncc: "2603976X",
   addressLines: ["Cocody Angré Château", "Non loin du 40ème Arrondissement", "Abidjan, Côte d'Ivoire"],
   phone: "+225 07 06 26 04 05",
+  email: "infos@afryntix.com",
   website: "www.afryntix.com",
 } as const;

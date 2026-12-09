@@ -31,8 +31,8 @@ export default function PrivacyPage() {
               <li><strong>Bureau Chine :</strong> Guangzhou, Province du Guangdong, Chine</li>
               <li>
                 <strong>Contact :</strong>{" "}
-                <a href="mailto:contact@afryntix.com" className="text-mint-3 hover:underline">
-                  contact@afryntix.com
+                <a href="mailto:infos@afryntix.com" className="text-mint-3 hover:underline">
+                  infos@afryntix.com
                 </a>
               </li>
             </ul>
@@ -175,8 +175,8 @@ export default function PrivacyPage() {
             </ul>
             <p>
               <strong>Pour exercer ces droits :</strong> envoyez un e-mail à{" "}
-              <a href="mailto:contact@afryntix.com" className="text-mint-3 hover:underline">
-                contact@afryntix.com
+              <a href="mailto:infos@afryntix.com" className="text-mint-3 hover:underline">
+                infos@afryntix.com
               </a>{" "}
               avec une copie d'une pièce d'identité. Nous nous engageons à répondre dans un délai de{" "}
               <strong>30 jours</strong>.
@@ -218,8 +218,8 @@ export default function PrivacyPage() {
             <ul>
               <li>
                 <strong>E-mail :</strong>{" "}
-                <a href="mailto:contact@afryntix.com" className="text-mint-3 hover:underline">
-                  contact@afryntix.com
+                <a href="mailto:infos@afryntix.com" className="text-mint-3 hover:underline">
+                  infos@afryntix.com
                 </a>
               </li>
               <li>

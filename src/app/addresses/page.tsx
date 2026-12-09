@@ -354,13 +354,17 @@ export default async function PublicAddressesPage() {
           <span className="text-[13px] text-ink-3">
             © {new Date().getFullYear()} AFRYNTIX SAS · Transport &amp; Logistique Chine – Afrique de l&apos;Ouest
           </span>
-          <div className="flex items-center gap-4 text-[13px] text-ink-3">
+          <div className="flex flex-wrap items-center gap-4 text-[13px] text-ink-3">
             <a href="tel:+2250706260405" className="hover:text-mint-3 transition-colors">
               +225 0706260405
             </a>
             <span>·</span>
             <a href="tel:+8619066500468" className="hover:text-mint-3 transition-colors">
               +86 190 6650 0468
+            </a>
+            <span>·</span>
+            <a href="mailto:infos@afryntix.com" className="hover:text-mint-3 transition-colors">
+              infos@afryntix.com
             </a>
           </div>
         </div>

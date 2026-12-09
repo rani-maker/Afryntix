@@ -179,7 +179,7 @@ export default async function OrderLinkPage({ params, searchParams }: Props) {
 
         <section className="flex flex-col items-center gap-2 pt-2 text-center text-sm text-ink-3">
           <p>
-            Une question sur votre {direct ? "commande" : "demande"} ? {COMPANY.phone}
+            Une question sur votre {direct ? "commande" : "demande"} ? {COMPANY.phone} · {COMPANY.email}
           </p>
           {whatsappUrl && (
             <a

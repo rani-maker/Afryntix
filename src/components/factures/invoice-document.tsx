@@ -146,6 +146,7 @@ export function InvoiceDocument({ doc, qrDataUrl }: { doc: InvoiceDoc; qrDataUrl
             <p key={l}>{l}</p>
           ))}
           <p>Tél. {COMPANY.phone}</p>
+          <p>{COMPANY.email}</p>
           <div className="ids">
             <span>RCCM</span>
             <span className="afx-inv-mono">{COMPANY.rccm}</span>
@@ -326,7 +327,7 @@ export function InvoiceDocument({ doc, qrDataUrl }: { doc: InvoiceDoc; qrDataUrl
         <div>
           <b>{COMPANY.name}</b> · RCCM {COMPANY.rccm} · NCC {COMPANY.ncc}
           <br />
-          {COMPANY.addressLines.join(", ")} · Tél. {COMPANY.phone} · {COMPANY.website}
+          {COMPANY.addressLines.join(", ")} · Tél. {COMPANY.phone} · {COMPANY.email} · {COMPANY.website}
         </div>
       </footer>
     </div>
