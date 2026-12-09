@@ -94,7 +94,7 @@ export function CataloguePublicClient({
         <div className="mt-8 grid gap-4 lg:grid-cols-[2fr_1fr]">
           <Link
             href={shop.length > 0 ? "#prix-affiches" : "/catalogue/produits"}
-            className="group flex flex-col gap-3 rounded-3xl border-2 border-mint bg-mint-pale p-5 transition-shadow hover:shadow-brand-md md:p-6"
+            className="group flex flex-col gap-3 rounded-3xl border-2 border-mint bg-mint-pale p-5 dark:bg-mint-3/15 transition-shadow hover:shadow-brand-md md:p-6"
           >
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-mint px-3 py-1 text-xs font-semibold text-[#0a0e0d]">
               <Tag className="h-3.5 w-3.5" /> {t("pcat.choose.shop.badge")}
