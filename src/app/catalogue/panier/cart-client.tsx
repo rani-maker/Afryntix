@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Factory, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -312,6 +312,10 @@ export function CartClient({ account, isTeam }: { account: { phone: string; city
                       <dd className="afx-num text-xl">{formatXOF(totals.total)}</dd>
                     </div>
                     <p className="text-xs text-ink-3">{t("pshop.legend.freight")}</p>
+                    <p className="flex items-start gap-1.5 pt-1 text-xs leading-relaxed text-ink-2">
+                      <Factory className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint-3" />
+                      {t("pshop.china")}
+                    </p>
                     {hasQuoteOnly && <p className="pt-1 text-xs text-ink-3">{t("pshop.cart.mixed")}</p>}
                   </dl>
                 )}

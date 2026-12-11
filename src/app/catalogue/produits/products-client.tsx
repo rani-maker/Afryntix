@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeft, Bath, Check, Lamp, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowLeft, Bath, Check, Factory, Lamp, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { PublicHeader } from "@/components/public-header";
 import { useLang } from "@/components/public/public-language-provider";
 import { useShopProductName } from "@/components/catalogues/use-shop-product-name";
@@ -226,6 +226,10 @@ export function ProductsClient({
                 <span className="h-1.5 w-5 rounded-full bg-mint" /> {t("pshop.legend.price")}
               </li>
             </ul>
+            <p className="flex items-start gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink-2">
+              <Factory className="mt-0.5 h-4 w-4 shrink-0 text-mint-3" />
+              {t("pshop.china")}
+            </p>
           </div>
           <Link
             href="/catalogue/panier"
@@ -479,6 +483,10 @@ export function ProductsClient({
                   {addButton(opened, "h-12 flex-1 px-5 text-[15px]")}
                 </div>
                 {cartFull && <p className="text-sm text-amber-700">{t("pcat.viewer.cartFull")}</p>}
+                <p className="flex items-start gap-1.5 text-xs leading-relaxed text-ink-2">
+                  <Factory className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint-3" />
+                  {t("pshop.china")}
+                </p>
                 <p className="text-xs leading-relaxed text-ink-3">{t("pshop.note")}</p>
               </div>
               <Dialog.Close
