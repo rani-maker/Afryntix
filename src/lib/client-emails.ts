@@ -4,6 +4,7 @@ import { emailInvoice, emailReception, emailShipmentStatus, sendEmail, TEAM_EMAI
 import { getInvoiceDoc } from "./facture-document";
 import { getFacturePublicUrl } from "./facture-link";
 import { getAppUrl } from "./utils";
+import { COMPANY } from "./company";
 import { ensureFactureForMark } from "./facture-ensure";
 import type { EnvoiStatus, ShipmentStatus } from "@prisma/client";
 
@@ -224,8 +225,8 @@ export async function emailEnvoiInvoices(envoiId: string): Promise<number> {
 
 /**
  * Statuts annoncés automatiquement par email, avec la phrase d'introduction.
- * Absents : REGISTERED (avis de réception), AVAILABLE_FOR_DELIVERY (email
- * « disponible » existant, avec les montants) et CANCELLED (souvent une correction interne).
+ * Absents : REGISTERED (avis de réception) et AVAILABLE_FOR_DELIVERY (email
+ * « disponible » existant, avec les montants).
  */
 const STATUS_EMAIL_INTRO: Partial<Record<ShipmentStatus, [one: string, many: string]>> = {
   RECEIVED_CHINA: ["Votre colis a été reçu dans notre entrepôt en Chine.", "Vos colis ont été reçus dans notre entrepôt en Chine."],
@@ -233,6 +234,10 @@ const STATUS_EMAIL_INTRO: Partial<Record<ShipmentStatus, [one: string, many: str
   ARRIVED_DESTINATION: ["Votre colis est arrivé à destination.", "Vos colis sont arrivés à destination."],
   CUSTOMS_CLEARANCE: ["Votre colis est en cours de dédouanement.", "Vos colis sont en cours de dédouanement."],
   DELIVERED: ["Votre colis vous a été remis. Merci de votre confiance !", "Vos colis vous ont été remis. Merci de votre confiance !"],
+  CANCELLED: [
+    `Votre colis a été annulé. Pour toute question, répondez simplement à cet email ou contactez-nous au ${COMPANY.phone}.`,
+    `Vos colis ont été annulés. Pour toute question, répondez simplement à cet email ou contactez-nous au ${COMPANY.phone}.`,
+  ],
 };
 
 export function isAutoStatusEmail(status: ShipmentStatus): boolean {
