@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { sendWhatsApp, receptionNoticeTemplate, whatsAppErrorSummary } from "@/lib/whatsapp";
 import { receptionNoticeDetails, receptionNoticeTwilioTemplate } from "@/lib/whatsapp-templates";
 import { TRANSPORT_MODE_LABELS } from "@/lib/pricing";
-import { emailReceptionForShipments } from "@/lib/client-emails";
+import { emailReceptionForShipments, emailShippingMarkStatus } from "@/lib/client-emails";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
 
@@ -342,4 +342,34 @@ export async function linkShippingMarkToUser(input: {
   revalidatePath("/staff/shipments");
   revalidatePath("/admin/shipments");
   return { success: true };
+}
+
+/**
+ * Bouton « Statut par email » : point sur les colis en cours. `email` (facultatif)
+ * est enregistré comme adresse des notifications de statut de ce shipping mark —
+ * aussi utilisée ensuite pour les emails de statut automatiques. Vide = email du compte.
+ */
+export async function sendShippingMarkStatusEmail(
+  shippingMarkId: string,
+  email?: string,
+): Promise<Result<{ email: string; count: number }>> {
+  await requireRole("STAFF", "ADMIN");
+  const mark = await prisma.shippingMark.findUnique({
+    where: { id: shippingMarkId },
+    select: { email: true, user: { select: { email: true } } },
+  });
+  if (!mark) return { success: false, error: "Shipping mark introuvable." };
+  let statusEmail = email?.trim().toLowerCase() || null;
+  if (statusEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(statusEmail)) {
+    return { success: false, error: "Adresse email invalide." };
+  }
+  // Même adresse que le compte : inutile de la garder à part
+  if (statusEmail && statusEmail === mark.user?.email?.toLowerCase()) statusEmail = null;
+  if (statusEmail !== mark.email) {
+    await prisma.shippingMark.update({ where: { id: shippingMarkId }, data: { email: statusEmail } });
+    revalidatePath("/staff/shipping-marks");
+  }
+  const res = await emailShippingMarkStatus(shippingMarkId, statusEmail);
+  if (!res.ok) return { success: false, error: res.error };
+  return { success: true, data: { email: res.email, count: res.count } };
 }

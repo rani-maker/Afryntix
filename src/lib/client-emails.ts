@@ -1,18 +1,21 @@
-import { TRANSPORT_MODE_LABELS } from "./pricing";
+import { SHIPMENT_STATUS_LABELS, TRANSPORT_MODE_LABELS } from "./pricing";
 import { prisma } from "./prisma";
-import { emailInvoice, emailReception, sendEmail, TEAM_EMAIL } from "./email";
+import { emailInvoice, emailReception, emailShipmentStatus, sendEmail, TEAM_EMAIL } from "./email";
 import { getInvoiceDoc } from "./facture-document";
 import { getFacturePublicUrl } from "./facture-link";
 import { getAppUrl } from "./utils";
 import { ensureFactureForMark } from "./facture-ensure";
-import type { EnvoiStatus } from "@prisma/client";
+import type { EnvoiStatus, ShipmentStatus } from "@prisma/client";
 
 /**
  * Emails automatiques aux clients qui ont un compte avec une adresse email :
  * avis de réception des colis et factures de voyage.
  *
- * Destinataire = le compte du shipping mark, sinon le client du colis. Les colis
- * sans compte (client « sans compte ») ne reçoivent rien par email.
+ * Destinataire = l'email du compte du shipping mark, sinon celui du client du
+ * colis. Pour les notifications de STATUT seulement, l'email saisi par l'équipe
+ * sur le shipping mark (`ShippingMark.email`, bouton « Statut par email ») passe
+ * en premier : il permet d'écrire à un client sans compte, ou à une autre adresse.
+ * Sans aucune adresse, rien ne part.
  * Chaque email est journalisé dans Notification ; le n° de colis ou de facture
  * figure dans `template`, ce qui évite d'envoyer deux fois le même avis.
  */
@@ -20,20 +23,33 @@ import type { EnvoiStatus } from "@prisma/client";
 export const RECEPTION_EMAIL_TEMPLATE = "reception_email:";
 export const FACTURE_EMAIL_TEMPLATE = "facture_email:";
 
-type Recipient = { userId: string; email: string; name: string };
+type Recipient = { userId?: string; email: string; name: string };
 
-function usableEmail(email: string | null | undefined): string | null {
+export function usableEmail(email: string | null | undefined): string | null {
   const e = email?.trim().toLowerCase();
   // Comptes créés sans adresse réelle (ex. revendeur : …@afryntix.local)
   if (!e || !e.includes("@") || e.endsWith(".local")) return null;
   return e;
 }
 
-function accountRecipient(s: {
-  shippingMark: { name: string; user: { id: string; email: string; name: string } | null } | null;
-  client: { id: string; email: string; name: string } | null;
-}): Recipient | null {
+type MarkForEmail = {
+  name: string;
+  email: string | null;
+  user: { id: string; email: string; name: string } | null;
+} | null;
+
+function accountRecipient(
+  s: {
+    shippingMark: MarkForEmail;
+    client: { id: string; email: string; name: string } | null;
+  },
+  opts: { statusEmail?: boolean } = {},
+): Recipient | null {
   const user = s.shippingMark?.user ?? s.client;
+  const markEmail = opts.statusEmail ? usableEmail(s.shippingMark?.email) : null;
+  if (markEmail) {
+    return { userId: user?.id, email: markEmail, name: s.shippingMark?.name || user?.name || "Client" };
+  }
   const email = usableEmail(user?.email);
   if (!user || !email) return null;
   return { userId: user.id, email, name: s.shippingMark?.name || user.name };
@@ -70,7 +86,7 @@ export async function emailReceptionForShipments(shipmentIds: string[]): Promise
         description: true,
         mode: true,
         totalAmount: true,
-        shippingMark: { select: { name: true, user: { select: { id: true, email: true, name: true } } } },
+        shippingMark: { select: { name: true, email: true, user: { select: { id: true, email: true, name: true } } } },
         client: { select: { id: true, email: true, name: true } },
       },
     });
@@ -142,7 +158,7 @@ export async function emailFactureToClient(factureId: string, opts: { force?: bo
     const facture = await prisma.facture.findUnique({
       where: { id: factureId },
       select: {
-        shippingMark: { select: { name: true, user: { select: { id: true, email: true, name: true } } } },
+        shippingMark: { select: { name: true, email: true, user: { select: { id: true, email: true, name: true } } } },
         client: { select: { id: true, email: true, name: true } },
       },
     });
@@ -190,7 +206,7 @@ export async function emailEnvoiInvoices(envoiId: string): Promise<number> {
       distinct: ["shippingMarkId"],
       select: {
         shippingMarkId: true,
-        shippingMark: { select: { name: true, user: { select: { id: true, email: true, name: true } } } },
+        shippingMark: { select: { name: true, email: true, user: { select: { id: true, email: true, name: true } } } },
         client: { select: { id: true, email: true, name: true } },
       },
     });
@@ -204,4 +220,153 @@ export async function emailEnvoiInvoices(envoiId: string): Promise<number> {
     console.error("[Email] factures de l'envoi :", err);
   }
   return sent;
+}
+
+/**
+ * Statuts annoncés automatiquement par email, avec la phrase d'introduction.
+ * Absents : REGISTERED (avis de réception), AVAILABLE_FOR_DELIVERY (email
+ * « disponible » existant, avec les montants) et CANCELLED (souvent une correction interne).
+ */
+const STATUS_EMAIL_INTRO: Partial<Record<ShipmentStatus, [one: string, many: string]>> = {
+  RECEIVED_CHINA: ["Votre colis a été reçu dans notre entrepôt en Chine.", "Vos colis ont été reçus dans notre entrepôt en Chine."],
+  IN_TRANSIT: ["Votre colis a quitté la Chine : il est en transit.", "Vos colis ont quitté la Chine : ils sont en transit."],
+  ARRIVED_DESTINATION: ["Votre colis est arrivé à destination.", "Vos colis sont arrivés à destination."],
+  CUSTOMS_CLEARANCE: ["Votre colis est en cours de dédouanement.", "Vos colis sont en cours de dédouanement."],
+  DELIVERED: ["Votre colis vous a été remis. Merci de votre confiance !", "Vos colis vous ont été remis. Merci de votre confiance !"],
+};
+
+export function isAutoStatusEmail(status: ShipmentStatus): boolean {
+  return status in STATUS_EMAIL_INTRO;
+}
+
+const recipientSelect = {
+  shippingMark: { select: { name: true, email: true, user: { select: { id: true, email: true, name: true } } } },
+  client: { select: { id: true, email: true, name: true } },
+} as const;
+
+/**
+ * Email automatique après un changement de statut : un email par compte client,
+ * listant ses colis passés à ce statut. Ne lève jamais d'erreur.
+ */
+export async function emailStatusChange(shipmentIds: string[], status: ShipmentStatus): Promise<number> {
+  const intro = STATUS_EMAIL_INTRO[status];
+  if (!intro || shipmentIds.length === 0) return 0;
+  let sent = 0;
+  try {
+    const ships = await prisma.shipment.findMany({
+      where: { id: { in: shipmentIds }, status },
+      orderBy: { trackingNumber: "asc" },
+      select: { id: true, trackingNumber: true, description: true, ...recipientSelect },
+    });
+    const groups = new Map<string, { to: Recipient; ships: typeof ships }>();
+    for (const s of ships) {
+      const to = accountRecipient(s, { statusEmail: true });
+      if (!to) continue;
+      const g = groups.get(to.email) ?? { to, ships: [] };
+      g.ships.push(s);
+      groups.set(to.email, g);
+    }
+    const appUrl = getAppUrl();
+    const label = SHIPMENT_STATUS_LABELS[status];
+    for (const { to, ships: group } of groups.values()) {
+      const n = group.length;
+      const mail = emailShipmentStatus({
+        recipientName: to.name,
+        subject:
+          n === 1
+            ? `[AFRYNTIX] Colis ${group[0]!.trackingNumber} : ${label}`
+            : `[AFRYNTIX] ${n} colis : ${label}`,
+        intro: n === 1 ? intro[0] : intro[1],
+        colis: group.map((s) => ({ trackingNumber: s.trackingNumber, description: s.description, statusLabel: label })),
+        trackingBaseUrl: `${appUrl}/tracking`,
+        accountUrl: `${appUrl}/dashboard/shipments`,
+      });
+      const res = await sendEmail({
+        to: to.email,
+        subject: mail.subject,
+        html: mail.html,
+        text: mail.text,
+        template: `status_email:${status}:${group.map((s) => s.id).join(",")}`,
+        userId: to.userId,
+        replyTo: TEAM_EMAIL,
+      });
+      const row = await prisma.notification.findUnique({ where: { id: res.id }, select: { status: true } });
+      if (row?.status === "SENT") sent += 1;
+    }
+  } catch (err) {
+    console.error("[Email] statut des colis :", err);
+  }
+  return sent;
+}
+
+export type MarkStatusEmailResult =
+  | { ok: true; email: string; count: number }
+  | { ok: false; error: string };
+
+/**
+ * Point manuel (bouton de la page Shipping Mark) : statut actuel de tous les colis
+ * en cours du shipping mark, envoyé au compte client.
+ */
+export async function emailShippingMarkStatus(
+  markId: string,
+  overrideEmail?: string | null,
+): Promise<MarkStatusEmailResult> {
+  const mark = await prisma.shippingMark.findUnique({
+    where: { id: markId },
+    select: {
+      name: true,
+      email: true,
+      user: { select: { id: true, email: true, name: true } },
+      shipments: {
+        where: { status: { notIn: ["DELIVERED", "CANCELLED"] } },
+        orderBy: { createdAt: "asc" },
+        select: { trackingNumber: true, description: true, status: true, client: recipientSelect.client },
+      },
+    },
+  });
+  if (!mark) return { ok: false, error: "Shipping mark introuvable." };
+  if (mark.shipments.length === 0) return { ok: false, error: "Aucun colis en cours pour ce shipping mark." };
+  const to =
+    accountRecipient(
+      { shippingMark: { name: mark.name, email: overrideEmail ?? mark.email, user: mark.user }, client: null },
+      { statusEmail: true },
+    ) ??
+    mark.shipments
+      .map((s) => accountRecipient({ shippingMark: { name: mark.name, email: null, user: null }, client: s.client }))
+      .find(Boolean) ??
+    null;
+  if (!to) {
+    return {
+      ok: false,
+      error: "Aucune adresse email pour ce shipping mark : saisissez-en une.",
+    };
+  }
+
+  const appUrl = getAppUrl();
+  const n = mark.shipments.length;
+  const mail = emailShipmentStatus({
+    recipientName: to.name,
+    subject: `[AFRYNTIX] Point sur vos colis (${n})`,
+    intro: n === 1 ? "Voici où en est votre colis :" : `Voici où en sont vos ${n} colis en cours :`,
+    colis: mark.shipments.map((s) => ({
+      trackingNumber: s.trackingNumber,
+      description: s.description,
+      statusLabel: SHIPMENT_STATUS_LABELS[s.status],
+    })),
+    trackingBaseUrl: `${appUrl}/tracking`,
+    accountUrl: `${appUrl}/dashboard/shipments`,
+  });
+  const res = await sendEmail({
+    to: to.email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+    template: `status_summary_email:${markId}`,
+    userId: to.userId,
+    replyTo: TEAM_EMAIL,
+  });
+  const row = await prisma.notification.findUnique({ where: { id: res.id }, select: { status: true, error: true } });
+  if (row?.status === "SENT") return { ok: true, email: to.email, count: n };
+  if (row?.status === "QUEUED") return { ok: false, error: "Email non configuré sur le serveur (SMTP ou Resend)." };
+  return { ok: false, error: `Échec de l'envoi${row?.error ? ` : ${row.error}` : ""}.` };
 }

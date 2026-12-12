@@ -562,6 +562,9 @@ model ShippingMark {
   phone    String
   whatsapp String?
   notes    String?
+  // Email de notification choisi par l'équipe (client sans compte, ou adresse
+  // différente de celle du compte) : prioritaire sur l'email du compte.
+  email    String?
 
   // Lien optionnel vers un compte système
   userId String? @unique

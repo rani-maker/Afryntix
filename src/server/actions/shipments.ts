@@ -28,7 +28,7 @@ import { getActivePricingGrid } from "./pricing";
 import { syncCatalogOrderDelivered } from "@/lib/catalog-orders";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { emailReceptionForShipments } from "@/lib/client-emails";
+import { emailReceptionForShipments, emailStatusChange, isAutoStatusEmail, usableEmail } from "@/lib/client-emails";
 import type { TransportMode, CargoCategory, ShipmentStatus } from "@prisma/client";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
@@ -359,6 +359,12 @@ export async function updateShipmentStatus(input: {
 
   if (input.status === "DELIVERED") await syncCatalogOrderDelivered(shipment.id);
 
+  // Email automatique du nouveau statut au compte client (si email renseigné)
+  if (input.status !== shipment.status && isAutoStatusEmail(input.status)) {
+    const status = input.status;
+    after(() => emailStatusChange([shipment.id], status).then(() => undefined));
+  }
+
   revalidatePath(`/tracking/${shipment.trackingNumber}`);
   revalidatePath("/staff/shipments");
   revalidatePath("/admin/shipments");
@@ -383,7 +389,7 @@ async function handleAvailableForDelivery(
     mode: TransportMode;
     description: string | null;
     destinationCity: string | null;
-    shippingMark: { id: string; name: string; phone: string; whatsapp: string | null } | null;
+    shippingMark: { id: string; name: string; phone: string; whatsapp: string | null; email: string | null } | null;
     client: { name: string; whatsapp: string | null; phone: string | null; email: string } | null;
   },
   location?: string,
@@ -437,9 +443,10 @@ async function handleAvailableForDelivery(
   const totalRemaining = Math.max(0, totalAmount - totalPaid);
   const depositPaid = totalPaid >= totalDeposit;
 
-  // Email parallèle au client (s'il a une adresse) — un seul email récapitulatif
-  // L'email est déjà chargé via le include `client: true` côté appelant.
-  if (shipment.client?.email && shipment.clientId) {
+  // Email parallèle au client — un seul email récapitulatif. « Disponible » est un
+  // statut : l'adresse des notifications de statut du shipping mark passe en premier.
+  const availableEmail = usableEmail(shipment.shippingMark?.email) ?? usableEmail(shipment.client?.email);
+  if (availableEmail) {
     const tpl = emailShipmentAvailable({
       recipientName,
       trackingNumber: shipment.trackingNumber,
@@ -448,11 +455,11 @@ async function handleAvailableForDelivery(
       pickupAddress: location,
     });
     await sendEmail({
-      to: shipment.client.email,
+      to: availableEmail,
       subject: tpl.subject,
       html: tpl.html,
       template: "available_for_delivery",
-      userId: shipment.clientId,
+      userId: shipment.clientId ?? undefined,
     });
   }
 

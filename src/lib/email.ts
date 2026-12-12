@@ -241,6 +241,50 @@ export function emailReception(args: {
   return { subject, html, text };
 }
 
+/**
+ * Email au client : statut de ses colis. Sert au changement de statut
+ * automatique (même statut pour tous les colis listés) et au point manuel
+ * envoyé depuis la page Shipping Mark (un statut par colis).
+ */
+export function emailShipmentStatus(args: {
+  recipientName: string;
+  subject: string;
+  intro: string;
+  colis: Array<{ trackingNumber: string; description: string | null; statusLabel: string }>;
+  trackingBaseUrl: string;
+  accountUrl: string;
+}): { subject: string; html: string; text: string } {
+  const rows = args.colis
+    .map(
+      (c) => `
+        <tr>
+          <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+            <a href="${escapeHtml(`${args.trackingBaseUrl}/${encodeURIComponent(c.trackingNumber)}`)}" style="font-family: monospace; color: #0f172a; font-weight: 600;">${escapeHtml(c.trackingNumber)}</a>
+            ${c.description ? `<div style="color: #64748b; font-size: 13px;">${escapeHtml(c.description)}</div>` : ""}
+          </td>
+          <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; text-align: right;"><strong>${escapeHtml(c.statusLabel)}</strong></td>
+        </tr>`,
+    )
+    .join("");
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f172a;">Bonjour ${escapeHtml(args.recipientName)},</h2>
+      <p>${escapeHtml(args.intro)}</p>
+      <table style="border-collapse: collapse; width: 100%; font-size: 14px;">${rows}</table>
+      <p><a href="${escapeHtml(args.accountUrl)}" style="display: inline-block; padding: 10px 18px; background: #0f172a; color: #ffffff; border-radius: 999px; text-decoration: none;">Suivre mes colis</a></p>
+      <p style="color: #64748b; font-size: 12px; margin-top: 24px;">— L'équipe AFRYNTIX</p>
+    </div>`;
+  const text = [
+    `Bonjour ${args.recipientName},`,
+    "",
+    args.intro,
+    ...args.colis.map((c) => `- ${c.trackingNumber}${c.description ? ` · ${c.description}` : ""} : ${c.statusLabel}`),
+    "",
+    `Suivre mes colis : ${args.accountUrl}`,
+  ].join("\n");
+  return { subject: args.subject, html, text };
+}
+
 /** Email au client : sa facture de voyage, avec le lien pour la consulter et l'imprimer. */
 export function emailInvoice(args: {
   recipientName: string;

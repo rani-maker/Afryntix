@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import type { ShipmentStatus } from "@prisma/client";
 import { updateShipmentStatus } from "./shipments";
 import { syncCatalogOrderDelivered } from "@/lib/catalog-orders";
+import { after } from "next/server";
+import { emailStatusChange, isAutoStatusEmail } from "@/lib/client-emails";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
 
@@ -65,8 +67,10 @@ export async function bulkUpdateShipmentStatus(input: unknown): Promise<Result<{
   // Cas général : transition simple sans side-effect, optimisée par transaction.
   const toUpdate = await prisma.shipment.findMany({
     where: { id: { in: ids } },
-    select: { id: true },
+    select: { id: true, status: true },
   });
+  // Colis qui changent réellement de statut (pour l'email automatique)
+  const changed = toUpdate.filter((s) => s.status !== status).map((s) => s.id);
 
   await prisma.$transaction(
     toUpdate.map((s) =>
@@ -89,6 +93,11 @@ export async function bulkUpdateShipmentStatus(input: unknown): Promise<Result<{
 
   if (status === "DELIVERED") {
     for (const s of toUpdate) await syncCatalogOrderDelivered(s.id);
+  }
+
+  // Email automatique du nouveau statut, un email par compte client
+  if (isAutoStatusEmail(status as ShipmentStatus) && changed.length > 0) {
+    after(() => emailStatusChange(changed, status as ShipmentStatus).then(() => undefined));
   }
 
   revalidatePath("/staff/shipments");

@@ -8,6 +8,7 @@ import { ShipmentStatusBadge } from "@/components/dashboard/status-badge";
 import { TRANSPORT_MODE_LABELS } from "@/lib/pricing";
 import { formatXOF, formatDate } from "@/lib/utils";
 import { SendReceptionNoticeButton } from "./send-notice-button";
+import { SendStatusEmailButton } from "./send-status-email-button";
 import { EditShippingMarkButton } from "./edit-mark-button";
 import { DeleteShippingMarkButton } from "./delete-mark-button";
 import { AuditIncorrectLinksButton } from "./audit-links-button";
@@ -105,6 +106,11 @@ export default async function ShippingMarksPage({
                       Compte : {mark.user.name} — {mark.user.email}
                     </div>
                   )}
+                  {mark.email && (
+                    <div className="text-xs mt-0.5 text-emerald-700 dark:text-emerald-400">
+                      ✉ Statuts envoyés à : {mark.email}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <div className="text-right text-sm">
@@ -115,6 +121,14 @@ export default async function ShippingMarksPage({
                       </div>
                     )}
                   </div>
+                  {activeShipments.length > 0 && (
+                    <SendStatusEmailButton
+                      shippingMarkId={mark.id}
+                      count={activeShipments.length}
+                      statusEmail={mark.email}
+                      accountEmail={mark.user?.email ?? null}
+                    />
+                  )}
                   {pending.length > 0 && (
                     <SendReceptionNoticeButton
                       shippingMarkId={mark.id}

@@ -6,7 +6,7 @@ import { generateReference } from "@/lib/utils";
 import { envoiStatusToShipmentStatus } from "@/lib/pricing";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { INVOICE_EMAIL_STATUSES, emailEnvoiInvoices } from "@/lib/client-emails";
+import { INVOICE_EMAIL_STATUSES, emailEnvoiInvoices, emailStatusChange, isAutoStatusEmail } from "@/lib/client-emails";
 import type { TransportMode, EnvoiStatus, Carrier, ContainerType } from "@prisma/client";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
@@ -142,7 +142,7 @@ export async function updateEnvoiStatus(input: unknown): Promise<Result<{ cascad
   const { envoiId, status, note, cascadeToShipments } = parsed.data;
   const envoi = await prisma.envoi.findUnique({
     where: { id: envoiId },
-    include: { shipments: { select: { id: true, trackingNumber: true } } },
+    include: { shipments: { select: { id: true, trackingNumber: true, status: true } } },
   });
   if (!envoi) return { success: false, error: "Envoi introuvable." };
 
@@ -178,6 +178,11 @@ export async function updateEnvoiStatus(input: unknown): Promise<Result<{ cascad
           }),
         ]);
         cascaded = ids.length;
+        // Email automatique du nouveau statut aux clients concernés
+        const changed = envoi.shipments.filter((s) => s.status !== childStatus).map((s) => s.id);
+        if (isAutoStatusEmail(childStatus) && changed.length > 0) {
+          after(() => emailStatusChange(changed, childStatus).then(() => undefined));
+        }
       }
     }
   }

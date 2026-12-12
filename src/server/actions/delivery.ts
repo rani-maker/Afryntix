@@ -9,6 +9,8 @@ import { sendEmail, emailPickupCode } from "@/lib/email";
 import { notifyInApp } from "@/lib/notifications";
 import { syncCatalogOrderDelivered } from "@/lib/catalog-orders";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { emailStatusChange, usableEmail } from "@/lib/client-emails";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
 
@@ -110,15 +112,16 @@ export async function generatePickupCode(input: unknown): Promise<Result<{ code:
         }),
       });
     }
-    // Email parallèle si on a l'adresse client
-    if (shipment.client?.email) {
+    // Email parallèle au compte client
+    const pickupEmail = usableEmail(shipment.client?.email);
+    if (pickupEmail) {
       const tpl = emailPickupCode({
         recipientName,
         trackingNumber: shipment.trackingNumber,
         code,
       });
       await sendEmail({
-        to: shipment.client.email,
+        to: pickupEmail,
         subject: tpl.subject,
         html: tpl.html,
         template: "pickup_code",
@@ -221,6 +224,7 @@ export async function markDelivered(input: unknown): Promise<Result> {
   }
 
   await syncCatalogOrderDelivered(shipment.id);
+  after(() => emailStatusChange([shipment.id], "DELIVERED").then(() => undefined));
 
   revalidatePath(`/staff/shipments/${shipment.id}`);
   revalidatePath(`/admin/shipments/${shipment.id}`);
