@@ -24,6 +24,7 @@ import { Download, Printer } from "lucide-react";
 import { FclInvoiceForm } from "./fcl-invoice-form";
 import { DeleteEnvoiButton } from "./delete-envoi-button";
 import { PackingListsSection } from "./packing-lists-section";
+import { shipmentHandlingFee } from "@/lib/handling-fees";
 import { InvoicesSection, type InvoiceGroup } from "./invoices-section";
 
 export default async function EnvoiDetailPage({
@@ -142,7 +143,8 @@ export default async function EnvoiDetailPage({
         factureReferences: [],
       } satisfies InvoiceGroup);
     g.packagesCount += 1;
-    g.total += s.totalAmount;
+    // Même total que la facture : transport + frais de magasinage
+    g.total += s.totalAmount + (shipmentHandlingFee(s)?.amount ?? 0);
     g.paid += s.amountPaid;
     if (s.facture && !g.factureReferences.includes(s.facture.reference)) {
       g.factureReferences.push(s.facture.reference);

@@ -197,6 +197,85 @@ export function emailShipmentAvailable(args: {
   return { subject, html };
 }
 
+/** Email au client : colis enregistrés à l'entrepôt (avis de réception). */
+export function emailReception(args: {
+  recipientName: string;
+  colis: Array<{ trackingNumber: string; description: string | null; modeLabel: string; totalAmount: number }>;
+  trackingBaseUrl: string;
+  accountUrl: string;
+}): { subject: string; html: string; text: string } {
+  const n = args.colis.length;
+  const subject =
+    n === 1
+      ? `[AFRYNTIX] Colis reçu à l'entrepôt — ${args.colis[0]!.trackingNumber}`
+      : `[AFRYNTIX] ${n} colis reçus à l'entrepôt`;
+  const rows = args.colis
+    .map(
+      (c) => `
+        <tr>
+          <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
+            <a href="${escapeHtml(`${args.trackingBaseUrl}/${encodeURIComponent(c.trackingNumber)}`)}" style="font-family: monospace; color: #0f172a; font-weight: 600;">${escapeHtml(c.trackingNumber)}</a>
+            <div style="color: #64748b; font-size: 13px;">${escapeHtml([c.description, c.modeLabel].filter(Boolean).join(" · "))}</div>
+          </td>
+          <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; text-align: right; white-space: nowrap;">${c.totalAmount > 0 ? `${c.totalAmount.toLocaleString("fr-FR")} FCFA` : "—"}</td>
+        </tr>`,
+    )
+    .join("");
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f172a;">Bonjour ${escapeHtml(args.recipientName)},</h2>
+      <p>${n === 1 ? "Votre colis a bien été reçu" : `Vos ${n} colis ont bien été reçus`} dans notre entrepôt en Chine.</p>
+      <table style="border-collapse: collapse; width: 100%; font-size: 14px;">${rows}</table>
+      <p style="font-size: 13px; color: #64748b;">Montants indicatifs, confirmés après pesée et rappelés sur votre facture.</p>
+      <p><a href="${escapeHtml(args.accountUrl)}" style="display: inline-block; padding: 10px 18px; background: #0f172a; color: #ffffff; border-radius: 999px; text-decoration: none;">Suivre mes colis</a></p>
+      <p style="color: #64748b; font-size: 12px; margin-top: 24px;">— L'équipe AFRYNTIX</p>
+    </div>`;
+  const text = [
+    `Bonjour ${args.recipientName},`,
+    "",
+    n === 1 ? "Votre colis a bien été reçu dans notre entrepôt en Chine :" : `Vos ${n} colis ont bien été reçus dans notre entrepôt en Chine :`,
+    ...args.colis.map((c) => `- ${c.trackingNumber}${c.description ? ` · ${c.description}` : ""} · ${c.modeLabel}`),
+    "",
+    `Suivre mes colis : ${args.accountUrl}`,
+  ].join("\n");
+  return { subject, html, text };
+}
+
+/** Email au client : sa facture de voyage, avec le lien pour la consulter et l'imprimer. */
+export function emailInvoice(args: {
+  recipientName: string;
+  reference: string;
+  voyageReference: string | null;
+  packagesCount: number;
+  totalAmount: number;
+  remainingAmount: number;
+  link: string;
+}): { subject: string; html: string; text: string } {
+  const subject = `[AFRYNTIX] Votre facture ${args.reference}${args.voyageReference ? ` — voyage ${args.voyageReference}` : ""}`;
+  const html = `
+    <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #0f172a;">Bonjour ${escapeHtml(args.recipientName)},</h2>
+      <p>Voici votre facture AFRYNTIX <strong>${escapeHtml(args.reference)}</strong>${args.voyageReference ? ` pour le voyage <strong>${escapeHtml(args.voyageReference)}</strong>` : ""} (${args.packagesCount} colis).</p>
+      <table style="border-collapse: collapse; width: 100%; font-size: 14px;">
+        <tr><td style="padding: 6px 0; color: #64748b;">Montant total</td><td style="text-align: right;"><strong>${args.totalAmount.toLocaleString("fr-FR")} FCFA</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #64748b;">Reste à payer</td><td style="text-align: right; color: ${args.remainingAmount > 0 ? "#b45309" : "#16a34a"};"><strong>${args.remainingAmount.toLocaleString("fr-FR")} FCFA</strong></td></tr>
+      </table>
+      <p><a href="${escapeHtml(args.link)}" style="display: inline-block; padding: 10px 18px; background: #0f172a; color: #ffffff; border-radius: 999px; text-decoration: none;">Voir et télécharger ma facture</a></p>
+      <p style="font-size: 13px; color: #64748b;">Merci de rappeler le n° de facture lors de tout règlement.</p>
+      <p style="color: #64748b; font-size: 12px; margin-top: 24px;">— L'équipe AFRYNTIX</p>
+    </div>`;
+  const text = [
+    `Bonjour ${args.recipientName},`,
+    "",
+    `Voici votre facture AFRYNTIX ${args.reference}${args.voyageReference ? ` (voyage ${args.voyageReference})` : ""} — ${args.packagesCount} colis.`,
+    `Montant total : ${args.totalAmount.toLocaleString("fr-FR")} FCFA`,
+    `Reste à payer : ${args.remainingAmount.toLocaleString("fr-FR")} FCFA`,
+    "",
+    `Voir et télécharger ma facture : ${args.link}`,
+  ].join("\n");
+  return { subject, html, text };
+}
+
 export function emailPickupCode(args: {
   recipientName: string;
   trackingNumber: string;

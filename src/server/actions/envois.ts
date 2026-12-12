@@ -5,6 +5,8 @@ import { requireRole } from "@/auth";
 import { generateReference } from "@/lib/utils";
 import { envoiStatusToShipmentStatus } from "@/lib/pricing";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { INVOICE_EMAIL_STATUSES, emailEnvoiInvoices } from "@/lib/client-emails";
 import type { TransportMode, EnvoiStatus, Carrier, ContainerType } from "@prisma/client";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
@@ -178,6 +180,12 @@ export async function updateEnvoiStatus(input: unknown): Promise<Result<{ cascad
         cascaded = ids.length;
       }
     }
+  }
+
+  // Le voyage a quitté la Chine : chaque client avec compte et email reçoit sa
+  // facture par email (une seule fois par facture), après la réponse.
+  if (INVOICE_EMAIL_STATUSES.includes(status as EnvoiStatus)) {
+    after(() => emailEnvoiInvoices(envoiId).then(() => undefined));
   }
 
   revalidatePath(`/staff/envois/${envoiId}`);

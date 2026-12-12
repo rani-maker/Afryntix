@@ -3,6 +3,7 @@ import type { CargoCategory, TransportMode } from "@prisma/client";
 import { prisma } from "./prisma";
 import { CARGO_CATEGORY_LABELS, CARRIER_LABELS, TRANSPORT_MODE_LABELS } from "./pricing";
 import { formatXOF } from "./utils";
+import { shipmentHandlingFee } from "./handling-fees";
 
 export type InvoiceLine = {
   tracking: string;
@@ -13,6 +14,8 @@ export type InvoiceLine = {
   quantityLabel: string;
   unitPriceLabel: string | null;
   amount: number;
+  /** Frais de magasinage du colis (0 si le mode n'en a pas), en plus de `amount`. */
+  handling: number;
   extras: string[];
 };
 
@@ -46,6 +49,10 @@ export type InvoiceDoc = {
   lines: InvoiceLine[];
   totals: {
     pieces: number;
+    /** Transport (somme des montants des colis). */
+    subtotal: number;
+    /** Frais de magasinage (voir lib/handling-fees.ts). */
+    handling: number;
     total: number;
     deposit: number;
     paid: number;
@@ -147,6 +154,8 @@ export const getInvoiceDoc = cache(async (factureId: string): Promise<InvoiceDoc
       Math.abs(s.unitPrice * basis.quantity - transport) <= Math.max(2, transport * 0.005);
     const extras: string[] = [];
     if (insurance > 0) extras.push(`Assurance cargo incluse : ${formatXOF(insurance)}`);
+    const handling = shipmentHandlingFee(s);
+    if (handling) extras.push(`Frais de magasinage : ${formatXOF(handling.amount)} (${handling.label})`);
     if (storage > 0) {
       extras.push(
         `Frais d'entreposage inclus : ${formatXOF(storage)}${s.storageDaysCharged ? ` (${s.storageDaysCharged} j)` : ""}`,
@@ -161,12 +170,15 @@ export const getInvoiceDoc = cache(async (factureId: string): Promise<InvoiceDoc
       quantityLabel: basis.label,
       unitPriceLabel: consistent ? `${formatXOF(s.unitPrice!)} / ${basis.unit}` : null,
       amount: s.totalAmount,
+      handling: handling?.amount ?? 0,
       extras,
     };
   });
 
   // Les colis font foi pour les montants ; la facture seule sert de repli si elle n'a plus de colis liés.
-  const total = ships.length ? ships.reduce((sum, s) => sum + s.totalAmount, 0) : facture.totalAmount;
+  const subtotal = ships.length ? ships.reduce((sum, s) => sum + s.totalAmount, 0) : facture.totalAmount;
+  const handling = lines.reduce((sum, l) => sum + l.handling, 0);
+  const total = subtotal + handling;
   const paid = Math.min(total, ships.length ? ships.reduce((sum, s) => sum + s.amountPaid, 0) : facture.amountPaid);
   const deposit = Math.round(total * 0.5);
   const remaining = Math.max(0, Math.round(total - paid));
@@ -221,7 +233,16 @@ export const getInvoiceDoc = cache(async (factureId: string): Promise<InvoiceDoc
         }
       : null,
     lines,
-    totals: { pieces: ships.reduce((sum, s) => sum + s.pieces, 0), total, deposit, paid, remaining, state },
+    totals: {
+      pieces: ships.reduce((sum, s) => sum + s.pieces, 0),
+      subtotal,
+      handling,
+      total,
+      deposit,
+      paid,
+      remaining,
+      state,
+    },
     notes: facture.notes,
   };
 });

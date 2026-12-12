@@ -15,7 +15,7 @@ export function SendReceptionNoticeButton({
   totalDeposit: number;
 }) {
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -28,14 +28,16 @@ export function SendReceptionNoticeButton({
       setError(res.error);
       return;
     }
-    setDone(true);
+    const { whatsapp = true, emails = [] } = res.data ?? {};
+    const parts = [whatsapp ? "WhatsApp ✓" : "WhatsApp non envoyé", emails.length ? `email ✓ (${emails.join(", ")})` : null];
+    setDone(`Avis envoyé : ${parts.filter(Boolean).join(" · ")}`);
     router.refresh();
   }
 
   if (done) {
     return (
       <span className="text-xs text-emerald-600 font-medium">
-        Avis envoyé ✓
+        {done}
       </span>
     );
   }

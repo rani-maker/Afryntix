@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { getInvoiceDoc } from "@/lib/facture-document";
 import { ensureFactureForMark } from "@/lib/facture-ensure";
 import { getInvoiceShare } from "@/lib/facture-link";
+import { after } from "next/server";
+import { INVOICE_EMAIL_STATUSES, emailFactureToClient } from "@/lib/client-emails";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
 
@@ -137,6 +139,13 @@ export async function ensureFactureForEnvoiMark(input: {
 
   const doc = await getInvoiceDoc(ensured.factureId);
   const share = doc ? getInvoiceShare(doc) : { publicUrl: null, whatsappUrl: null };
+
+  // Voyage déjà parti : la facture part aussi par email au compte client, si ce n'est pas déjà fait
+  const envoi = await prisma.envoi.findUnique({ where: { id: input.envoiId }, select: { status: true } });
+  if (envoi && INVOICE_EMAIL_STATUSES.includes(envoi.status)) {
+    const factureId = ensured.factureId;
+    after(() => emailFactureToClient(factureId).then(() => undefined));
+  }
 
   revalidatePath(`/staff/envois/${input.envoiId}`);
   revalidatePath("/staff/payments");

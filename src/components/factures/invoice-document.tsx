@@ -282,6 +282,9 @@ export function InvoiceDocument({ doc, qrDataUrl }: { doc: InvoiceDoc; qrDataUrl
             <ul>
               <li>Acompte de 50 % à la réception du colis en Chine, solde au retrait.</li>
               <li>Montants exprimés en francs CFA (XOF).</li>
+              {totals.handling > 0 && (
+                <li>Frais de magasinage : 2 000 FCFA par m³ (maritime), 1 000 FCFA par colis (aérien).</li>
+              )}
               <li>Merci de rappeler le n° de facture lors de tout règlement.</li>
             </ul>
           </div>
@@ -298,9 +301,25 @@ export function InvoiceDocument({ doc, qrDataUrl }: { doc: InvoiceDoc; qrDataUrl
         </div>
         <div>
           <div className="afx-inv-totals">
+            {totals.handling > 0 && (
+              <>
+                <div className="row muted">
+                  <span>
+                    Transport · {n} colis ({totals.pieces} pièce{totals.pieces > 1 ? "s" : ""})
+                  </span>
+                  <span>{formatXOF(totals.subtotal)}</span>
+                </div>
+                <div className="row muted">
+                  <span>Frais de magasinage</span>
+                  <span>{formatXOF(totals.handling)}</span>
+                </div>
+              </>
+            )}
             <div className="row">
               <span>
-                Total · {n} colis ({totals.pieces} pièce{totals.pieces > 1 ? "s" : ""})
+                {totals.handling > 0
+                  ? "Total"
+                  : `Total · ${n} colis (${totals.pieces} pièce${totals.pieces > 1 ? "s" : ""})`}
               </span>
               <span>{formatXOF(totals.total)}</span>
             </div>

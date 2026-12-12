@@ -1,4 +1,6 @@
 "use server";
+import { after } from "next/server";
+import { emailReceptionForShipments } from "@/lib/client-emails";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { auth, requireRole } from "@/auth";
@@ -1280,6 +1282,9 @@ export async function receiveReservationAsAgent(
     where: { id: reservation.id },
     data: { status: "RECEIVED" },
   });
+
+  // Avis de réception par email au compte client (si email renseigné)
+  after(() => emailReceptionForShipments([shipment.id]).then(() => undefined));
 
   // Photos QC (best-effort)
   if (parsed.data.photosBase64 && parsed.data.photosBase64.length > 0) {

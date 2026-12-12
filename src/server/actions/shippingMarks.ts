@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { sendWhatsApp, receptionNoticeTemplate, whatsAppErrorSummary } from "@/lib/whatsapp";
 import { receptionNoticeDetails, receptionNoticeTwilioTemplate } from "@/lib/whatsapp-templates";
 import { TRANSPORT_MODE_LABELS } from "@/lib/pricing";
+import { emailReceptionForShipments } from "@/lib/client-emails";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
 
@@ -64,7 +65,9 @@ export async function getShippingMarkWithShipments(id: string) {
   });
 }
 
-export async function sendReceptionNotice(shippingMarkId: string): Promise<Result> {
+export async function sendReceptionNotice(
+  shippingMarkId: string,
+): Promise<Result<{ whatsapp: boolean; emails: string[] }>> {
   await requireRole("STAFF", "ADMIN");
 
   const mark = await prisma.shippingMark.findUnique({
@@ -128,8 +131,12 @@ export async function sendReceptionNotice(shippingMarkId: string): Promise<Resul
     }),
   });
 
-  // Envoi refusé : les colis restent « en attente de notification » pour pouvoir réessayer
-  if (sent.status === "FAILED") {
+  // Email au compte client (si email renseigné) ; les colis déjà avisés par email
+  // à leur enregistrement ne sont pas renvoyés.
+  const mailed = await emailReceptionForShipments(mark.shipments.map((s) => s.id));
+
+  // Aucun canal n'a abouti : les colis restent « en attente de notification » pour pouvoir réessayer
+  if (sent.status === "FAILED" && mailed.emailed === 0) {
     return { success: false, error: `Avis non envoyé (${whatsAppErrorSummary(sent.error)}). Vous pouvez réessayer.` };
   }
 
@@ -141,7 +148,7 @@ export async function sendReceptionNotice(shippingMarkId: string): Promise<Resul
 
   revalidatePath("/staff/shipping-marks");
   revalidatePath(`/staff/shipping-marks/${shippingMarkId}`);
-  return { success: true };
+  return { success: true, data: { whatsapp: sent.status !== "FAILED", emails: mailed.emails } };
 }
 
 /**

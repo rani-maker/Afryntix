@@ -27,6 +27,8 @@ import { getClientContractPrice } from "./contractPricing";
 import { getActivePricingGrid } from "./pricing";
 import { syncCatalogOrderDelivered } from "@/lib/catalog-orders";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { emailReceptionForShipments } from "@/lib/client-emails";
 import type { TransportMode, CargoCategory, ShipmentStatus } from "@prisma/client";
 
 type Result<T = unknown> = { success: true; data?: T } | { success: false; error: string };
@@ -246,6 +248,9 @@ export async function createShipment(input: unknown): Promise<Result<{ trackingN
   // Pas de WhatsApp automatique à l'enregistrement.
   // Le staff envoie l'avis de réception manuellement depuis la page Shipping Mark
   // une fois tous les colis de la journée enregistrés (action sendReceptionNotice).
+  // Les clients qui ont un compte avec email reçoivent l'avis par email tout de
+  // suite, après la réponse (l'envoi SMTP ne ralentit pas l'enregistrement).
+  after(() => emailReceptionForShipments([shipment.id]).then(() => undefined));
 
   if (catalogOrder) {
     // La commande passe en « Expédiée » dès le premier colis créé
